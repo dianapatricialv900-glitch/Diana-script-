@@ -1,0 +1,48 @@
+-- TeleportToBase.client.lua
+-- Teletransporta al jugador a su base al presionar una tecla/botón.
+-- RÁPIDO PARA PRUEBAS. Para producción, usa la Opción B con RemoteEvent.
+
+local Players = game:GetService("Players")
+local CAS = game:GetService("ContextActionService")
+
+-- ====== CONFIG ======
+-- 1) Usa un Part en el mapa como punto de base (recomendado):
+local BASE_PART_NAME = "MyBaseSpawn" -- cambia al nombre de tu Part
+-- 2) O coordenas fijas (si no hay Part):
+local USE_FIXED_COORDS = false
+local BASE_CFRAME = CFrame.new(Vector3.new(0, 10, 0)) -- cámbialo si quieres
+-- 3) Tecla por defecto:
+local KEY = Enum.KeyCode.B
+-- 4) Cooldown para evitar spam:
+local COOLDOWN = 2
+-- =====================
+
+local player = Players.LocalPlayer
+local lastTp = 0
+
+local function findBaseCFrame()
+	-- Busca un Part llamado BASE_PART_NAME
+	local basePart = workspace:FindFirstChild(BASE_PART_NAME)
+	if basePart and basePart:IsA("BasePart") then
+		return basePart.CFrame + Vector3.new(0, 3, 0) -- un pequeño offset arriba
+	end
+	-- Si no, usa coordenadas fijas si está permitido
+	if USE_FIXED_COORDS then
+		return BASE_CFRAME
+	end
+	return nil
+end
+
+local function teleport()
+	if time() - lastTp < COOLDOWN then return end
+	local char = player.Character or player.CharacterAdded:Wait()
+	local hrp = char:FindFirstChild("HumanoidRootPart")
+	if not hrp then return end
+
+	local target = findBaseCFrame()
+	if not target then
+		warn("[TeleportToBase] No encontré la base. Revisa BASE_PART_NAME o activa USE_FIXED_COORDS.")
+		return
+	end
+
+	-- Desactiva momentáneamente la física para evitar empujones raros:
